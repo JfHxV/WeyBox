@@ -89,46 +89,6 @@ struct SettingsView: View {
     }
 }
 
-/// 设置 › 搜索：保留几条搜索记录（2 / 5 / 10），一键清除，或者逐条清除（向左滑动某一条）
-struct SearchSettingsView: View {
-    @ObservedObject private var history = SearchHistory.shared
-    @State private var confirmClear = false
-
-    var body: some View {
-        List {
-            Picker("保留个数", selection: Binding(get: { history.limit }, set: { history.setLimit($0) })) {
-                ForEach(SearchHistory.keepOptions, id: \.self) { n in
-                    Text("\(n)").tag(n)
-                }
-            }
-
-            Section("搜索记录（向左滑动可删除某一条）") {
-                if history.items.isEmpty {
-                    Text("暂无记录").font(.footnote).foregroundStyle(.secondary)
-                }
-                ForEach(history.items, id: \.self) { term in
-                    Text(term)
-                        .font(.footnote)
-                        .lineLimit(1)
-                        .swipeActions {
-                            Button(role: .destructive) { history.remove(term) } label: {
-                                Label("删除", systemImage: "trash")
-                            }
-                        }
-                }
-            }
-
-            Button("一键清除全部记录", role: .destructive) { confirmClear = true }
-                .disabled(history.items.isEmpty)
-        }
-        .navigationTitle("搜索")
-        .confirmationDialog("清除全部搜索记录？", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("清除", role: .destructive) { history.clear() }
-            Button("取消", role: .cancel) {}
-        }
-    }
-}
-
 /// 开发者工具（Debug 模式下才出现）：把「在线表情库里有、EmojiMap 里还没有」的表情打印到 Xcode 控制台，
 /// 复制进 EmojiMap.swift 即可。App 运行时不会用在线数据更新表情。
 @MainActor
