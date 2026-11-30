@@ -1,0 +1,39 @@
+# XcodeGen 配置：`brew install xcodegen && xcodegen generate` 生成 WeyBox.xcodeproj
+# 说明：此配置按 Xcode 14+ 的「仅手表 App」结构编写，作者没有在 CI 之外实际跑过；若生成失败请提 issue。
+name: WeyBox
+options:
+  bundleIdPrefix: app.weybox
+  deploymentTarget:
+    watchOS: "9.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  WeyBox:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Sources/WeyBox
+      - path: Resources/PrivacyInfo.xcprivacy
+    info:
+      path: Config/Info.plist
+      properties:
+        CFBundleDisplayName: WeyBox
+        WKApplication: true
+        WKWatchOnly: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.weybox.watch
+        TARGETED_DEVICE_FAMILY: "4"
+        CODE_SIGN_STYLE: Automatic
+        # DEVELOPMENT_TEAM: 你的 Team ID（真机运行时填写）
+schemes:
+  WeyBox:
+    build:
+      targets:
+        WeyBox: all
+    run:
+      config: Debug
