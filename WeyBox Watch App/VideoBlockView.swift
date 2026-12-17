@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 import AVKit
 
 /// 视频帖：封面 + “视频”标识，点击进入播放。没有播放地址时点击仍可全屏看封面。
