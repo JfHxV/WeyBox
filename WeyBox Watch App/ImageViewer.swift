@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import Photos
 
 struct ImageItem: Identifiable {
     let id = UUID()
@@ -26,8 +25,7 @@ struct ImageViewer: View {
     @State private var zoom = 1.0
     @State private var offset = CGSize.zero
     @State private var dragBase = CGSize.zero
-    @State private var saveMessage: String?
-    @State private var saving = false
+    @State private var shareImage: UIImage?
 
     var body: some View {
         ZStack {
@@ -64,54 +62,30 @@ struct ImageViewer: View {
                 dragBase = .zero
             }
         }
-        .overlay(alignment: .bottom) {
-            if let saveMessage {
-                Text(saveMessage).font(.system(size: 10)).padding(4)
-                    .background(.black.opacity(0.7), in: Capsule())
-                    .padding(.bottom, 4)
-            }
-        }
+        .task { await prepareShareImage() }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button { dismiss() } label: { Image(systemName: "xmark") }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button { Task { await save() } } label: { Image(systemName: "square.and.arrow.down") }
-                    .disabled(saving)
+                if let shareImage {
+                    ShareLink(item: Image(uiImage: shareImage),
+                              preview: SharePreview("图片", image: Image(uiImage: shareImage))) {
+                        Image(systemName: "square.and.arrow.down")
+                    }
                     .accessibilityLabel("保存图片")
+                }
             }
         }
     }
 
-    private func save() async {
-        guard !saving else { return }
-        saving = true
-        defer { saving = false }
-        var image: UIImage?
+    /// watchOS 没有 Photos 框架，保存图片通过系统分享面板（“存储图像”）完成
+    private func prepareShareImage() async {
         if ReviewDemoStore.shared.isLocalCommentImage(url) {
-            image = UIImage(contentsOfFile: url.path)
+            shareImage = UIImage(contentsOfFile: url.path)
         } else {
             let result = await ImageLoader.shared.load(url, maxPixels: nil, animated: false, category: .postImage)
-            image = result.0
-        }
-        guard let image else { return flash("保存出错") }
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited else { return flash("没有相册权限") }
-        do {
-            try await PHPhotoLibrary.shared().performChanges {
-                PHAssetChangeRequest.creationRequestForAsset(from: image)
-            }
-            flash("已保存到相册")
-        } catch {
-            flash(ErrorText.isDebug ? error.localizedDescription : "保存出错")
-        }
-    }
-
-    private func flash(_ text: String) {
-        saveMessage = text
-        Task {
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            saveMessage = nil
+            shareImage = result.0
         }
     }
 }
